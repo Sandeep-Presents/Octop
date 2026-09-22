@@ -15,6 +15,7 @@
 
 ### 修复
 
+- 邮箱连接器 `search_emails` 的 `limit` 现在钳制到 `1-50`：此前它直接进入 `uids[-limit:]` 切片，模型传负数时语义整个翻转——`limit=-5` 会越过「最多 5 封」返回 7 封并多发 7 次 IMAP FETCH，`limit=-100` 更是在邮箱非空时返回空列表，让助手误报「没有邮件」；工具 schema 也同步声明 `minimum`/`maximum`，与 `tencent_ima`／`tencent_news`／`yuandian`／`weknora` 既有的一致做法对齐
 - 个性化 → MBTI：从未配置过人格的 Agent 进入页面时，顶部统计行不再出现空的引号（`已选中「」`），改为「当前有（N）个人格，尚未选择人格」；已配置但人格目录里查不到的代码退回显示代码本身，不再渲染成空字符串（#973）
 - 通过 API 更新 agent 配置时不再丢掉 `workspace_dir`：此前只提交部分字段的 PATCH 会让工作区回退到默认布局，scoped / 容器 agent 因而看不到原有的 skills、会话与产出文件
 - 聊天输入框对话模式与模型按钮改为仅显示图标（选中项放到 tooltip），模型选择弹框补上提供商 logo
