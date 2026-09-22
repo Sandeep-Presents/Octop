@@ -108,7 +108,7 @@ async function savedBody(): Promise<Record<string, unknown>> {
 }
 
 async function expandAdvancedPanel() {
-  fireEvent.click(screen.getByText("experts.advancedOptions"));
+  fireEvent.click(await screen.findByText("experts.advancedOptions"));
   return screen.findByLabelText("agentConfig.maxIters");
 }
 
@@ -158,7 +158,6 @@ describe("EditAgentDrawer runtime limits", () => {
 
   it("still sends null for a limit the user cleared in the panel", async () => {
     openDrawer();
-    await waitForSaveButton();
     const maxIters = await expandAdvancedPanel();
     fireEvent.change(maxIters, { target: { value: "" } });
     await clickSave();
@@ -170,7 +169,6 @@ describe("EditAgentDrawer runtime limits", () => {
 
   it("sends the limit the user typed into the panel", async () => {
     openDrawer();
-    await waitForSaveButton();
     const maxIters = await expandAdvancedPanel();
     fireEvent.change(maxIters, { target: { value: "99" } });
     await clickSave();
