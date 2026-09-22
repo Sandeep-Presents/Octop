@@ -169,7 +169,11 @@ def test_search_emails_caps_and_repairs_out_of_range_limit() -> None:
 
     imap = _stub_inbox(12)
     assert _search_uids(imap, query="ALL", limit=500) == newest_first
-    assert imap.uid.call_count == 13  # never fans out past the mailbox
+    assert imap.uid.call_count == 13  # a request past the mailbox still costs one fetch each
+
+    big_inbox = _stub_inbox(60)
+    assert len(_search_uids(big_inbox, query="ALL", limit=500)) == qq_mail._MAX_SEARCH_LIMIT
+    assert big_inbox.uid.call_count == 51  # 1 search + 50, not 60
 
 
 def test_search_emails_advertises_the_bounds_it_enforces() -> None:
