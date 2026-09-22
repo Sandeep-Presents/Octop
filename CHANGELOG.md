@@ -41,6 +41,7 @@
 - 无网络或后端不可达时，启动页展示明确错误与重试，而不再白屏 (#696)
 - iOS PWA 顶栏/侧栏避让状态栏：`env(safe-area-inset-top)` 垫高移动端 Header 与抽屉品牌行（#664）
 - 定时任务空状态提示词：workspace 缺省时回退到专家目录模板 / 名称默认，与 welcome 共用解析 (#651)
+- 电影/动画搜索（`search_movie`）此前向 Bangumi 请求 `responseGroup=small`，返回体不含 `rating`，导致卡片与文本摘要里的评分恒为「—」；现请求带评分的 `large` 分组
 
 ## [1.0.1] - 2026-09-18
 
