@@ -14,6 +14,7 @@
 
 ### 修复
 
+- CLI `octop provider create/delete` 直接改数据库时，运行中的服务不再需要重启：每次对话（stream / call / HITL resume）前比对 DB 与 harness model factory，仅在存在差异时同步，修复此前新增或改动的模型仍报 `Unknown provider ... in model ref` / `Model ... not found or disabled`（#952）
 - 聊天输入框对话模式与模型按钮改为仅显示图标（选中项放到 tooltip），模型选择弹框补上提供商 logo
 - 发布专家时保留源专家的公开头像（内置 SVG 或远程肖像）；仅上传过自定义图片时才走快照头像接口，不再发布后只剩默认图标
 - CLI `cron run-now` 等待执行及状态、审计落库完成后再关闭内嵌服务；执行失败返回非零退出码，不再提前打印 `ok`（#946）

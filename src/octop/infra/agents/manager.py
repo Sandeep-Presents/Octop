@@ -1171,12 +1171,33 @@ class AgentManager:
         finally:
             self._end_invocation(agent_id)
 
+    async def _reconcile_providers_from_db(self) -> None:
+        """Apply provider rows this process never saw written.
+
+        ``octop provider create/delete`` edits the same database with no channel
+        back to a running server, and :meth:`boot` builds the harness model
+        factory once, so a request can pass the DB-side model check and then fail
+        to resolve the same ref from the factory (#952). Only a real diff
+        re-registers providers, since that is what evicts cached chat models.
+        """
+        harness_manager = self._harness_manager
+        if harness_manager is None:
+            return
+        factory = harness_manager.shared_factory
+        if factory is None:
+            return
+        stored = {cfg.id: cfg for cfg in self._providers.build_harness_configs()}
+        if stored == {cfg.id: cfg for cfg in factory.provider_configs()}:
+            return
+        sync_providers_to_harness(harness_manager, list(stored.values()), shared_factory=factory)
+
     async def stream(self, agent_id: str, request: dict[str, Any]) -> AsyncIterator[Any]:
         """Stream harness chunks (Langfuse tracing handled inside harness-agent)."""
         if self._harness_manager is None:
             raise self._unavailable_error(agent_id)
 
         async with self._track_invocation(agent_id):
+            await self._reconcile_providers_from_db()
             self._apply_pending_bootstrap_graph_refresh(agent_id)
             req = self._prepare_stream_request(agent_id, request)
             async for chunk in self._harness_manager.stream(agent_id, cast(Any, req)):
@@ -1188,6 +1209,7 @@ class AgentManager:
         if self._harness_manager is None:
             raise self._unavailable_error(agent_id)
         async with self._track_invocation(agent_id):
+            await self._reconcile_providers_from_db()
             self._apply_pending_bootstrap_graph_refresh(agent_id)
             req = self._prepare_stream_request(agent_id, request)
             result = await self._harness_manager.call(agent_id, cast(Any, req))
@@ -1206,6 +1228,7 @@ class AgentManager:
         if self._harness_manager is None:
             raise self._unavailable_error(agent_id)
         async with self._track_invocation(agent_id):
+            await self._reconcile_providers_from_db()
             self._apply_pending_bootstrap_graph_refresh(agent_id)
             async for chunk in self._harness_manager.resume_hitl(agent_id, thread_id, decisions):
                 yield chunk
