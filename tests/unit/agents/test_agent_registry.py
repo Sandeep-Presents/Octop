@@ -1075,6 +1075,29 @@ async def test_stream_drops_a_provider_deleted_after_boot(tmp_path: Path) -> Non
 
 
 @pytest.mark.asyncio
+async def test_stream_bootstraps_a_factory_that_booted_without_providers(tmp_path: Path) -> None:
+    """``boot()`` leaves the shared factory unset with an empty catalog; a turn builds it."""
+    services = _make_services(tmp_path)
+    services.provider_repo.delete(services.provider_repo.get_by_name("test-openai").id)
+    fake_hm = _make_fake_hm()
+    registry = _attach_registry(services, fake_hm=fake_hm)
+    assert fake_hm.shared_factory is None
+    _add_stream_agent(services)
+
+    services.provider_repo.create(
+        name="first",
+        kind="openai",
+        base_url="https://api.first.example/v1",
+        api_key="sk-first",
+        models_json=json.dumps([{"id": "first-1", "name": "first-1", "enabled": True}]),
+    )
+
+    await _drive_stream(registry, fake_hm, "AGT_DRIFT")
+
+    assert "first" in _factory_providers(fake_hm)
+
+
+@pytest.mark.asyncio
 async def test_unchanged_providers_are_not_reregistered_per_turn(tmp_path: Path) -> None:
     """Re-registering evicts harness's cached chat models, so only drift may do it."""
     services = _make_services(tmp_path)

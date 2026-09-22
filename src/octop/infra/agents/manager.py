@@ -1178,18 +1178,20 @@ class AgentManager:
         back to a running server, and :meth:`boot` builds the harness model
         factory once, so a request can pass the DB-side model check and then fail
         to resolve the same ref from the factory (#952). Only a real diff
-        re-registers providers, since that is what evicts cached chat models.
+        re-registers providers, since that is what evicts cached chat models; a
+        server that booted without any usable provider has no factory at all, and
+        this is what builds one.
         """
         harness_manager = self._harness_manager
         if harness_manager is None:
             return
+        providers = self._providers.build_harness_configs()
         factory = harness_manager.shared_factory
-        if factory is None:
-            return
-        stored = {cfg.id: cfg for cfg in self._providers.build_harness_configs()}
-        if stored == {cfg.id: cfg for cfg in factory.provider_configs()}:
-            return
-        sync_providers_to_harness(harness_manager, list(stored.values()), shared_factory=factory)
+        if factory is not None:
+            stored = {cfg.id: cfg for cfg in providers}
+            if stored == {cfg.id: cfg for cfg in factory.provider_configs()}:
+                return
+        sync_providers_to_harness(harness_manager, providers, shared_factory=factory)
 
     async def stream(self, agent_id: str, request: dict[str, Any]) -> AsyncIterator[Any]:
         """Stream harness chunks (Langfuse tracing handled inside harness-agent)."""
