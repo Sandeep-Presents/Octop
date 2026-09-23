@@ -23,6 +23,8 @@ from octop.infra.agents.experts.catalog import (
     welcome_payload_has_content,
 )
 from octop.infra.agents.profile import welcome_from_row
+from octop.infra.agents.teams import is_team_agent
+from octop.infra.agents.teams.welcome import team_host_welcome_payload
 from octop.infra.errors import ErrorCode, OctopError
 from octop.infra.gateway.hitl.coordinator import (
     HitlChannelCoordinator,
@@ -63,11 +65,18 @@ async def get_chat_welcome(
     1. Agent row ``welcome_message`` (instance-owned; set at create/edit).
     2. Agent workspace ``.octop/manifest.json`` (seeded at create; quick cards + fallback copy).
     3. Default quick cards (``general-assistant`` or a small built-in set).
+
+    Team hosts keep the team intro and show members' own quick cards — the host
+    is not turned into cards.
     """
     assert_agent_access(server, agent_id, user)
     assert server.app_runtime is not None
     registry = server.app_runtime.agent_registry
     catalog = server.expert_catalog
+    row = registry.get_row(agent_id)
+    if is_team_agent(row):
+        team_payload = await team_host_welcome_payload(row, registry, catalog)
+        return {**team_payload, "task_examples": None}
 
     workspace = registry.workspace_for_agent(agent_id)
     payload: dict[str, Any] | None = None
@@ -80,7 +89,6 @@ async def get_chat_welcome(
                 payload = welcome
             parsed_examples = parse_task_examples(manifest)
 
-    row = registry.get_row(agent_id)
     if payload is None:
         payload = default_welcome_payload(catalog)
 
@@ -123,6 +131,13 @@ async def iter_dashboard_hitl_resume_sse(
         channel_type=channel_type,
     )
     disconnected = False
+    # Clear the in-memory pause before the (possibly long) resume stream so
+    # history reload cannot reinject the same card while the turn continues.
+    if pending is not None:
+        hitl_coordinator.store.mark_resolved(
+            pending.pending_id,
+            "rejected" if rejected else "approved",
+        )
     try:
         async for chunk in processor.iter_hitl_resume_chunks(
             agent_id=agent_id,
@@ -138,14 +153,13 @@ async def iter_dashboard_hitl_resume_sse(
                     hitl_coordinator.register_from_request(request_payload, ctx=hitl_ctx)
             if not disconnected:
                 yield format_sse("chunk", chunk)
-        if pending is not None:
-            hitl_coordinator.store.mark_resolved(
-                pending.pending_id,
-                "rejected" if rejected else "approved",
-            )
         if not disconnected:
             yield format_sse("chunk", {"type": "done"})
     except Exception as exc:
+        # Resume failed after we cleared the pause for reinject safety — do not
+        # leave the record looking like a successful approve/reject.
+        if pending is not None:
+            hitl_coordinator.store.mark_resolved(pending.pending_id, "expired")
         yield format_sse(
             "chunk",
             {"type": "error", "message": format_stream_error(exc, locale)},
@@ -196,6 +210,9 @@ async def resume_hitl(
         reason = decision_rejection_reason(pending, body.decisions)
         if reason is not None:
             raise HTTPException(status_code=400, detail=reason)
+
+    if body.hitl_policy is not None:
+        hitl_coordinator.session_policies.set(body.thread_id, body.hitl_policy.model_dump())
 
     async def gen() -> AsyncIterator[str]:
         async for frame in iter_dashboard_hitl_resume_sse(
@@ -251,9 +268,9 @@ async def polish_prompt(
         )
     except TimeoutError:
         raise OctopError(ErrorCode.INTERNAL_ERROR, "polish request timed out") from None
-    except Exception as exc:
+    except Exception:
         logger.exception("polish failed agent=%s model=%s", agent_id, model_ref)
-        raise OctopError(ErrorCode.INTERNAL_ERROR, str(exc)) from exc
+        raise OctopError(ErrorCode.INTERNAL_ERROR, "polish request failed") from None
 
     if not polished:
         raise OctopError(ErrorCode.INTERNAL_ERROR, "model returned empty polish result")
