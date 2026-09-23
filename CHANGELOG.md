@@ -22,6 +22,7 @@
 - 同一线程的回合执行改为按 (agent, thread) 串行：HITL resume 与普通回合（Dashboard/IM/cron/团队）此前可并发驱动同一 LangGraph checkpoint，交错写入会污染会话状态；现统一在 `AgentManager` 收口串行
 - CLI `cron run-now` 等待执行及状态、审计落库完成后再关闭内嵌服务；执行失败返回非零退出码，不再提前打印 `ok`（#946）
 - 专家清单生成读取技能元数据改用共享 frontmatter 解析器：模块内自带的解析只认首行 `---` 并按 `:` 逐行切分，导致 `description: >-` 折叠块被当成字面量 `'>-'`、前导 HTML 注释会让整段 frontmatter 失效——技能描述以空值/错值进入生成提示词，进而写坏专家清单的 `description` 与 `welcome_message`
+- 知识库新建文件夹传入被拒绝的路径（`..` 段、或 `.` / `/` 这类规范化后为空的路径）此前返回 500 `INTERNAL_ERROR` 并打印堆栈、还会把内部报错串回显到 `details.cause`；现按调用方输入错误返回 400 `KNOWLEDGE_PATH_INVALID`（本地化文案，details 为空）（#909）
 - `date:` 定时触发与 `cron:` 一样使用 `default_timezone`，裸 ISO 时间不再回落宿主系统时区
 - HITL resume 流失败时将 pending 标为 `expired`（不再像成功批准），避免错误状态误导排查
 - SQLite 写事务改用 `BEGIN IMMEDIATE`：多 worker（`octop run --workers N`）或 CLI 与服务并发写入时，先读后写的事务不再因快照过期而立即报 `database is locked`
