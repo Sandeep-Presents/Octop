@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- macOS 下 `service stop` 后 `service start` 无法恢复：start 现在会先重新 bootstrap plist 再 kickstart（#838）
+
 ## [1.0.2b1] - 2026-09-22
 
 ### 新增
