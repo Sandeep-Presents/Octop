@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- Dashboard 兼容 Chromium 91 及更旧的内核：mermaid 渲染图表时会调用 `structuredClone`（Chrome 98+）与 `Array.prototype.at`（Chrome 92+），入口脚本此前只补了 `Object.hasOwn`，饼图/雷达图在模块求值阶段就抛 `TypeError`；现按同一位置一并补齐（#768）
+
 ## [1.0.2b1] - 2026-09-22
 
 ### 新增
