@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- fnOS 包不再宣称 `platform=all`：native / Docker 包实际只含 x86_64 构建产物，改为如实声明 `platform=x86`，并在 ARM64 设备上启动时给出明确拒绝提示（#829）
+
 ## [1.0.2b1] - 2026-09-22
 
 ### 新增
