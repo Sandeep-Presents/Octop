@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- macOS：`octop service stop` 后再 `octop service start` 不再报 `Could not find service`——stop 的 bootout 会卸载 launchd 标签，start 现在会探测加载状态并回退 `bootstrap` 重新加载（#1007）
+
 ## [1.0.2b1] - 2026-09-22
 
 ### 新增
