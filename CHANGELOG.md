@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- `octop user passwd` 重置密码时同时解除登录锁定：忘记密码被连错锁号后，执行该命令改好密码仍会在最长 15 分钟内继续报 `account temporarily locked`（#869）
+
 ## [1.0.2b1] - 2026-09-22
 
 ### 新增
