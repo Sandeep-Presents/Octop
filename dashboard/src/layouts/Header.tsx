@@ -21,7 +21,9 @@ interface HeaderProps {
  */
 export default function Header({ onToggle, isMobile }: HeaderProps) {
   const { isDark } = useTheme();
-  const mobileLogoSrc = isDark ? "/logo_name_dark.png" : "/logo_name.png";
+  const mobileLogoSrc = isDark
+    ? "/logo_horizontal_white.png"
+    : "/logo_horizontal_dark.png";
 
   if (!isMobile) return null;
 
@@ -39,8 +41,10 @@ export default function Header({ onToggle, isMobile }: HeaderProps) {
         alignItems: "center",
         justifyContent: "space-between",
         background: "var(--fn-header-bg)",
-        backdropFilter: "blur(var(--fn-header-blur))",
-        WebkitBackdropFilter: "blur(var(--fn-header-blur))",
+        // Opaque inset: translucent blur under `black-translucent` frosts
+        // page content through the iOS status bar (#874).
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
         borderBottom: "1px solid var(--fn-border-primary)",
         transition: "background var(--fn-transition)",
         flexShrink: 0,
